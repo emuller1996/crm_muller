@@ -80,34 +80,44 @@ export default function SelectMiCaja({ onChange, error, disabled }) {
   const { getMisCajas } = useCajas()
   const [cajaId, setCajaId] = useCajaActiva()
   const [misCajas, setMisCajas] = useState(null)
+  const [errorCarga, setErrorCarga] = useState(false)
   const [show, setShow] = useState(false)
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
 
-  useEffect(() => {
-    const cargar = async () => {
-      try {
-        const res = await getMisCajas()
-        setMisCajas(res.data ?? [])
-      } catch (err) {
-        console.log(err)
-        setMisCajas([])
-      }
+  const cargar = async () => {
+    setErrorCarga(false)
+    setMisCajas(null)
+    try {
+      const res = await getMisCajas()
+      setMisCajas(res.data ?? [])
+    } catch (err) {
+      console.log(err)
+      // Un error de red no significa "sin cajas": no se toca la caja guardada
+      setErrorCarga(true)
     }
+  }
+
+  useEffect(() => {
     cargar()
   }, [])
 
-  // Valida la caja guardada contra las asignadas y notifica al padre
+  // Correccion de la caja guardada: SOLO una vez, cuando llega la lista de esta instancia.
+  // No se repite cuando otra instancia (u otra pestana) cambia el valor; si se repitiera,
+  // dos instancias con listas distintas se corregirian una a otra sin fin (oscilacion).
   useEffect(() => {
     if (misCajas === null) return
-    let seleccion = misCajas.some((c) => c._id === cajaId) ? cajaId : null
-    if (!seleccion && misCajas.length === 1) seleccion = misCajas[0]._id
-    if (seleccion !== cajaId) {
-      setCajaId(seleccion)
-      return
-    }
-    onChangeRef.current?.(seleccion ?? undefined, misCajas.find((c) => c._id === seleccion))
-  }, [misCajas, cajaId])
+    const guardada = misCajas.some((c) => c._id === cajaId) ? cajaId : null
+    const seleccion = guardada ?? (misCajas.length === 1 ? misCajas[0]._id : null)
+    if (seleccion !== cajaId) setCajaId(seleccion)
+  }, [misCajas])
+
+  // Notifica al padre la caja valida para ESTA instancia, sin escribir en el almacenamiento
+  const cajaValida = misCajas?.some((c) => c._id === cajaId) ? cajaId : undefined
+  useEffect(() => {
+    if (misCajas === null) return
+    onChangeRef.current?.(cajaValida, misCajas.find((c) => c._id === cajaValida))
+  }, [misCajas, cajaValida])
 
   const cajaActiva = misCajas?.find((c) => c._id === cajaId)
 
@@ -118,6 +128,27 @@ export default function SelectMiCaja({ onChange, error, disabled }) {
   const elegir = (id) => {
     setCajaId(id)
     setShow(false)
+  }
+
+  if (errorCarga) {
+    return (
+      <>
+        <style>{styles}</style>
+        <div className="caja-card invalid p-3 d-flex align-items-center gap-3">
+          <div className="caja-icon" style={{ color: 'var(--cui-danger)' }}>
+            <i className="fa-solid fa-plug-circle-exclamation"></i>
+          </div>
+          <div className="small flex-grow-1">
+            <div className="fw-bold">No se pudieron cargar tus cajas</div>
+            <div className="text-body-secondary">Revisa la conexion o tu sesion.</div>
+          </div>
+          <Button type="button" size="sm" variant="outline-danger" onClick={cargar}>
+            <i className="fa-solid fa-rotate-right me-1"></i>
+            Reintentar
+          </Button>
+        </div>
+      </>
+    )
   }
 
   if (misCajas === null) {

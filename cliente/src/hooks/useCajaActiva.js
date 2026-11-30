@@ -33,6 +33,12 @@ export function useCajaActiva() {
 
   const setCajaId = useCallback((id) => {
     const value = id ?? null
+    // Si el valor no cambia no se escribe ni se notifica: evita cadenas de eventos
+    // entre instancias y pestanas
+    if (readCaja() === value) {
+      setCajaIdState(value)
+      return
+    }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
     } catch (error) {
