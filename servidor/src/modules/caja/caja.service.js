@@ -9,23 +9,24 @@ import { INDEX_ES_MAIN } from "../../config.js";
 import { jwtDecode } from "jwt-decode";
 import { buildMovimiento } from "./caja.helpers.js";
 import { lineasDePago } from "../../utils/detallePago.js";
+import { fechaBogota, horaBogota } from "../../utils/fechaBogota.js";
 
 /**
  * Tipos de movimiento:
- *   - "ingreso"  → entrada de dinero (venta, pago de factura, otro ingreso)
- *   - "egreso"   → salida de dinero (gasto, devolucion, otro egreso)
+ *   - "ingreso"  â†’ entrada de dinero (venta, pago de factura, otro ingreso)
+ *   - "egreso"   â†’ salida de dinero (gasto, devolucion, otro egreso)
  *
  * Origenes (origen):
- *   - "factura_venta"   → generado automaticamente al crear factura
- *   - "pago_factura"    → generado automaticamente al registrar pago de factura
- *   - "anulacion"       → generado automaticamente al anular factura
- *   - "manual"          → registrado manualmente por el usuario
+ *   - "factura_venta"   â†’ generado automaticamente al crear factura
+ *   - "pago_factura"    â†’ generado automaticamente al registrar pago de factura
+ *   - "anulacion"       â†’ generado automaticamente al anular factura
+ *   - "manual"          â†’ registrado manualmente por el usuario
  *
  * Metodos de pago (metodo_pago):
  *   - "efectivo", "tarjeta", "transferencia", "consignacion"
  */
 
-// ─── CRUD ────────────────────────────────────────────────
+// â”€â”€â”€ CRUD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export const getAll = async (empresaId) => {
   const result = await client.search({
@@ -152,8 +153,7 @@ export const pagination = async ({
   };
 };
 
-// ─── Resumen por dia ─────────────────────────────────────
-
+// Resumen por dia 
 export const getResumenDia = async (fecha, empresaId, cajaId) => {
   if (!fecha) throw new Error("Falta fecha");
 
@@ -233,7 +233,7 @@ export const getResumenDia = async (fecha, empresaId, cajaId) => {
   };
 };
 
-// ─── Resumen por rango de fechas ─────────────────────────
+// â”€â”€â”€ Resumen por rango de fechas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export const getResumenRango = async (fecha_desde, fecha_hasta, empresaId, cajaId) => {
   if (!fecha_desde || !fecha_hasta) throw new Error("Faltan fechas");
@@ -335,17 +335,17 @@ export const getResumenRango = async (fecha_desde, fecha_hasta, empresaId, cajaI
   };
 };
 
-// ─── Crear movimiento manual ─────────────────────────────
+// Crear movimiento manual 
 
 export const create = async (data, token) => {
   const decoded = jwtDecode(token);
   data.user_create_id = decoded?._id;
 
   if (!data.fecha) {
-    data.fecha = new Date().toISOString().split("T")[0];
+    data.fecha = fechaBogota();
   }
   if (!data.hora) {
-    data.hora = new Date().toLocaleTimeString("es-CO", { hour12: false });
+    data.hora = horaBogota();
   }
 
   data.origen = "manual";
@@ -362,7 +362,7 @@ export const update = async (id, data) => {
   }
 };
 
-// ─── Anular movimiento ───────────────────────────────────
+// Anular movimiento
 
 export const anular = async (id) => {
   const r = await updateElasticByType(id, { estado: "anulado" });
@@ -372,7 +372,7 @@ export const anular = async (id) => {
   }
 };
 
-// ─── Integracion con facturas ────────────────────────────
+//Integracion con facturas 
 
 // Un movimiento por cada metodo del detalle de pago (pago mixto = varios movimientos)
 export const registrarMovimientoFactura = async (factura, token) => {
@@ -386,8 +386,8 @@ export const registrarMovimientoFactura = async (factura, token) => {
       metodo_pago: linea.metodo_pago || "efectivo",
       descripcion: `Venta - Factura #${factura.numero_factura}`,
       nota: esMixto ? `Pago mixto. ${factura.nota || ""}`.trim() : factura.nota || "",
-      fecha: factura.dia_venta || new Date().toISOString().split("T")[0],
-      hora: new Date().toLocaleTimeString("es-CO", { hour12: false }),
+      fecha: factura.dia_venta || fechaBogota(),
+      hora: horaBogota(),
       origen: "factura_venta",
       referencia_id: factura._id,
       referencia: `Factura #${factura.numero_factura}`,
@@ -411,8 +411,8 @@ export const registrarMovimientoPago = async (pago, facturaId, token) => {
     metodo_pago: pago.metodo_pago || "efectivo",
     descripcion: `Pago recibido - Factura #${factura?.numero_factura || ""}`,
     nota: "",
-    fecha: new Date().toISOString().split("T")[0],
-    hora: new Date().toLocaleTimeString("es-CO", { hour12: false }),
+    fecha: fechaBogota(),
+    hora: horaBogota(),
     origen: "pago_factura",
     referencia_id: facturaId,
     referencia: `Factura #${factura?.numero_factura || ""}`,
@@ -437,8 +437,8 @@ export const registrarMovimientoAnulacion = async (facturaId, token) => {
       metodo_pago: linea.metodo_pago || "efectivo",
       descripcion: `Anulacion - Factura #${factura?.numero_factura || ""}`,
       nota: "Movimiento generado por anulacion de factura",
-      fecha: new Date().toISOString().split("T")[0],
-      hora: new Date().toLocaleTimeString("es-CO", { hour12: false }),
+      fecha: fechaBogota(),
+      hora: horaBogota(),
       origen: "anulacion",
       referencia_id: facturaId,
       referencia: `Factura #${factura?.numero_factura || ""}`,
