@@ -1,6 +1,7 @@
 import { client } from "../../db.js";
 import { INDEX_ES_MAIN } from "../../config.js";
 import { lineasDePago } from "../../utils/detallePago.js";
+import { fechaBogota, inicioDiaBogota, sumarDias } from "../../utils/fechaBogota.js";
 
 /**
  * Helpers de fechas
@@ -8,12 +9,6 @@ import { lineasDePago } from "../../utils/detallePago.js";
 const startOfDay = (date) => {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
-  return d;
-};
-
-const endOfDay = (date) => {
-  const d = new Date(date);
-  d.setHours(23, 59, 59, 999);
   return d;
 };
 
@@ -35,8 +30,10 @@ const baseFilter = (type, empresaId) => [
  * KPIs generales - totales clave del negocio
  */
 export const getKPIs = async (empresaId) => {
-  const hoy = startOfDay(new Date());
-  const finHoy = endOfDay(new Date());
+  // "Hoy" = de 00:00 a 23:59:59.999 en Colombia, sin importar la zona del servidor
+  const fechaHoy = fechaBogota();
+  const hoy = inicioDiaBogota(fechaHoy);
+  const finHoy = new Date(inicioDiaBogota(sumarDias(fechaHoy, 1)).getTime() - 1);
   const hace30 = daysAgo(30);
 
   // Ventas de hoy (facturas no anuladas)
@@ -144,7 +141,10 @@ export const getKPIs = async (empresaId) => {
  * y date_histogram no aplica formato consistente.
  */
 export const getVentasPorDia = async (empresaId, dias = 7) => {
-  const desde = daysAgo(dias - 1);
+  // Dias calendario de Colombia, sin depender de la zona horaria del servidor
+  const hoy = fechaBogota();
+  const primerDia = sumarDias(hoy, -(dias - 1));
+  const desde = inicioDiaBogota(primerDia);
 
   const result = await client.search({
     index: INDEX_ES_MAIN,
@@ -164,20 +164,20 @@ export const getVentasPorDia = async (empresaId, dias = 7) => {
   // Inicializar todos los dias en 0 para tener el grafico completo
   const mapa = {};
   for (let i = 0; i < dias; i++) {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - (dias - 1 - i));
-    const key = d.toISOString().split("T")[0];
-    mapa[key] = { fecha: key, timestamp: d.getTime(), total: 0, count: 0 };
+    const key = sumarDias(primerDia, i);
+    mapa[key] = {
+      fecha: key,
+      timestamp: inicioDiaBogota(key).getTime(),
+      total: 0,
+      count: 0,
+    };
   }
 
-  // Sumar cada factura a su dia correspondiente
+  // Sumar cada factura al dia de Colombia en que se creo
   for (const hit of result.body.hits.hits) {
     const ts = hit._source.createdTime;
     if (!ts) continue;
-    const d = new Date(ts);
-    d.setHours(0, 0, 0, 0);
-    const key = d.toISOString().split("T")[0];
+    const key = fechaBogota(new Date(ts));
     if (mapa[key]) {
       mapa[key].total += Number(hit._source.total_monto) || 0;
       mapa[key].count += 1;
@@ -399,7 +399,8 @@ export const getStockBajo = async (empresaId, limite = 10) => {
  * Caja del dia - ingresos vs egresos
  */
 export const getCajaHoy = async (empresaId) => {
-  const hoy = new Date().toISOString().split("T")[0];
+  // Dia actual en Colombia (los movimientos guardan "fecha" con fechaBogota)
+  const hoy = fechaBogota();
 
   const result = await client.search({
     index: INDEX_ES_MAIN,

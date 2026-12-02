@@ -21,3 +21,16 @@ export const fechaBogota = (date = new Date()) =>
     month: "2-digit",
     day: "2-digit",
   }).format(date);
+
+// Colombia es UTC-5 todo el ano (sin horario de verano).
+const OFFSET = "-05:00";
+
+/** Instante (Date) de las 00:00:00 en Bogota del dia "YYYY-MM-DD". */
+export const inicioDiaBogota = (fecha) => new Date(`${fecha}T00:00:00${OFFSET}`);
+
+/** Suma (o resta) dias a una fecha "YYYY-MM-DD" y devuelve "YYYY-MM-DD". */
+export const sumarDias = (fecha, n) => {
+  const d = new Date(`${fecha}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
