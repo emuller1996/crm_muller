@@ -123,6 +123,7 @@ export const getPerDay = async (date, empresaId) => {
           ],
         },
       },
+      size:500,
       sort: [{ createdTime: { order: "desc" } }],
     },
   });
