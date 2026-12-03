@@ -73,6 +73,12 @@ export const ACL_APP = {
       update: { text: 'Actualizar' },
       delete: { text: 'Borrar' },
     },
+    vendedores: {
+      read: { text: 'Leer' },
+      create: { text: 'Crear' },
+      update: { text: 'Actualizar' },
+      delete: { text: 'Inhabilitar' },
+    },
     inventario: {
       read: { text: 'Leer' },
       create: { text: 'Crear' },

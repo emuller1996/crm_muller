@@ -51,6 +51,12 @@ const _nav = [
     icon: <i style={{ width: '30px' }} className="fa-solid fa-cash-register nav-icon"></i>,
   },
   {
+    component: CNavItem,
+    name: 'Vendedores',
+    to: '/vendedores',
+    icon: <i style={{ width: '30px' }} className="fa-solid fa-user-tie nav-icon"></i>,
+  },
+  {
     component: CNavTitle,
     name: 'Compras',
   },
