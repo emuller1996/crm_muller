@@ -47,6 +47,14 @@ export const getAll = async (req, res) => {
   }
 };
 
+export const activos = async (req, res) => {
+  try {
+    return res.json(await service.getActivos(req.empresaId));
+  } catch (error) {
+    return fail(res, error);
+  }
+};
+
 export const pagination = async (req, res) => {
   try {
     return res.json(await service.pagination({ ...req.query, empresa_id: req.empresaId }));

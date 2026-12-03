@@ -14,6 +14,7 @@ import { useFacturas } from '../../../../hooks/useFacturas'
 import FormProductoCotizacion from '../../../cotizaciones/components/FormProductoCotizacion'
 import moment from 'moment-timezone'
 import SelectMiCaja from '../../../cajas/components/SelectMiCaja'
+import SelectVendedor from '../../../vendedores/components/molecules/SelectVendedor'
 import { useProductos } from '../../../../hooks/useProductos'
 import FormClientes from '../../../clientes/components/FormClientes'
 import ModalCobroFactura from './ModalCobroFactura'
@@ -52,10 +53,12 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
 
   // Cliente seleccionado (controlado para poder seleccionar uno recien creado)
   const [clienteOption, setClienteOption] = useState(
-    FacturaSelect ? { value: FacturaSelect?.client?.id, label: FacturaSelect?.client?.name } : {
-        label: 'CLIENTE DE MOSTRADORA',
-        value: 'cliente_mostrador',
-      },
+    FacturaSelect
+      ? { value: FacturaSelect?.client?.id, label: FacturaSelect?.client?.name }
+      : {
+          label: 'CLIENTE DE MOSTRADORA',
+          value: 'cliente_mostrador',
+        },
   )
   const [showClienteModal, setShowClienteModal] = useState(false)
 
@@ -123,6 +126,8 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
       toast.error(`Selecione al menos un producto a la Factura`)
       return
     }
+    // Vendedor opcional: si no se eligio, no se envia
+    if (!data.vendedor_id) delete data.vendedor_id
     data.productos = ProductoCotizacion
     data.dia_venta = localDate.format().split('T')[0]
     data.total_monto = ProductoCotizacion?.reduce((preVal, currentVal) => {
@@ -248,7 +253,7 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
               name="client_id"
               rules={{ required: true }}
               control={control}
-              defaultValue={FacturaSelect ? FacturaSelect.client_id : "cliente_mostrador"}
+              defaultValue={FacturaSelect ? FacturaSelect.client_id : 'cliente_mostrador'}
               render={({ field: { name, onChange, ref } }) => (
                 <div className="d-flex gap-2">
                   <div className="flex-grow-1">
@@ -312,6 +317,20 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
                   styles={stylesSelect}
                   theme={themeSelect}
                 />
+              )}
+            />
+          </div>
+
+          <div className="col-md-6">
+            <Form.Label htmlFor="vendedor_id">
+              Vendedor <small className="text-body-secondary">(opcional)</small>
+            </Form.Label>
+            <Controller
+              name="vendedor_id"
+              control={control}
+              defaultValue={FacturaSelect?.vendedor_id ?? null}
+              render={({ field: { value, onChange } }) => (
+                <SelectVendedor value={value} onChange={(id) => onChange(id)} />
               )}
             />
           </div>

@@ -36,13 +36,21 @@ export const getAll = async (empresaId, { estado = "" } = {}) => {
 
   const result = await client.search({
     index: INDEX_ES_MAIN,
-    size: 1000,
+    size: 100,
     body: {
       query: { bool: { filter } },
       sort: [{ createdTime: { order: "desc" } }],
     },
   });
   return result.body.hits.hits.map((h) => ({ ...h._source, _id: h._id }));
+};
+
+/** Vendedores activos para selectores (p. ej. en la factura). Maximo 100. */
+export const getActivos = async (empresaId) => {
+  const vendedores = await getAll(empresaId, { estado: "activo" });
+  return vendedores
+    .map((v) => ({ _id: v._id, nombre: v.nombre ?? "", tipo: v.tipo }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 };
 
 export const pagination = async ({
