@@ -25,7 +25,7 @@ const METODO_PAGO_OPTIONS = [
   { label: 'Todos', value: '' },
   { label: 'Efectivo', value: 'efectivo' },
   { label: 'Tarjeta', value: 'tarjeta' },
-  { label: 'Transferencia', value: 'Transferencia' },
+  { label: 'Transferencia', value: 'transferencia' },
 ]
 
 const initialFilter = {
@@ -280,6 +280,7 @@ export default function FacturaPage({ draw, onViewFactura, onPayment }) {
             {
               name: 'Metodo Pago',
               selector: (row) => row?.metodo_pago ?? '',
+              width:"150px",
               cell: (row) => (
                 <span className="text-capitalize">
                   {row?.metodo_pago === 'efectivo' && (
@@ -288,7 +289,7 @@ export default function FacturaPage({ draw, onViewFactura, onPayment }) {
                   {row?.metodo_pago === 'tarjeta' && (
                     <i className="fa-solid fa-credit-card me-1 text-primary"></i>
                   )}
-                  {row?.metodo_pago === 'Transferencia' && (
+                  {row?.metodo_pago === 'transferencia' && (
                     <i className="fa-solid fa-money-bill-transfer me-1 text-warning"></i>
                   )}
                   {row?.metodo_pago ?? '-'}

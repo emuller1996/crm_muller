@@ -174,8 +174,28 @@ export default function FacturasHoyPage({ onViewFactura, onPayment, draw }) {
                 },
               },
               {
+              name: 'Metodo Pago',
+              selector: (row) => row?.metodo_pago ?? '',
+              width:"150px",
+              cell: (row) => (
+                <span className="text-capitalize">
+                  {row?.metodo_pago === 'efectivo' && (
+                    <i className="fa-solid fa-money-bill me-1 text-success"></i>
+                  )}
+                  {row?.metodo_pago === 'tarjeta' && (
+                    <i className="fa-solid fa-credit-card me-1 text-primary"></i>
+                  )}
+                  {row?.metodo_pago === 'transferencia' && (
+                    <i className="fa-solid fa-money-bill-transfer me-1 text-warning"></i>
+                  )}
+                  {row?.metodo_pago ?? '-'}
+                </span>
+              ),
+            },
+              {
                 name: 'Creado por',
                 selector: (row) => row?.user_create ?? '',
+                width:"150px",
                 format: (row) => (
                   <>
                     <div>

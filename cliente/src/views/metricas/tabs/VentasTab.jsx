@@ -13,7 +13,7 @@ const METODO_OPTIONS = [
   { label: 'Todos', value: '' },
   { label: 'Efectivo', value: 'efectivo' },
   { label: 'Tarjeta', value: 'tarjeta' },
-  { label: 'Transferencia', value: 'Transferencia' },
+  { label: 'Transferencia', value: 'transferencia' },
 ]
 
 const METODO_COLORS = {
