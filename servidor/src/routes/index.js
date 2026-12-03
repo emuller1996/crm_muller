@@ -20,6 +20,7 @@ import InventarioRouters from "../modules/inventario/inventario.routes.js";
 import MetricsRouters from "../modules/metrics/metrics.routes.js";
 import LogsRouters from "../modules/logs/logs.routes.js";
 import CajasRouters from "../modules/cajas/cajas.routes.js";
+import VendedoresRouters from "../modules/vendedores/vendedores.routes.js";
 
 
 const router = Router();
@@ -43,5 +44,6 @@ router.use("/metrics", validateTokenMid, MetricsRouters);
 router.use("/admin", AdminRouters);
 router.use("/logs", validateTokenMid, LogsRouters);
 router.use("/cajas", validateTokenMid, CajasRouters);
+router.use("/vendedores", validateTokenMid, VendedoresRouters);
 
 export default router;

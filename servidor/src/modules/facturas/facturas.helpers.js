@@ -22,6 +22,16 @@ export const buildFactura = async (factura) => {
     console.log(error);
   }
 
+  // Vendedor (aparte: si fue borrado no debe romper el resto)
+  if (factura.vendedor_id) {
+    try {
+      const vendedor = await getDocumentById(factura.vendedor_id);
+      factura.vendedor = { _id: factura.vendedor_id, nombre: vendedor?.nombre ?? null };
+    } catch {
+      factura.vendedor = { _id: factura.vendedor_id, nombre: null };
+    }
+  }
+
   return factura;
 };
 

@@ -1,4 +1,5 @@
 import * as service from "./facturas.service.js";
+import { jwtDecode } from "jwt-decode";
 
 export const getAll = async (req, res) => {
   try {
@@ -69,6 +70,20 @@ export const createPago = async (req, res) => {
     );
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+// Body: { vendedor_id: string | null }  (null = quitar vendedor)
+export const asignarVendedor = async (req, res) => {
+  try {
+    const vendedorId = req.body?.vendedor_id ?? null;
+    if (vendedorId !== null && typeof vendedorId !== "string") {
+      return res.status(400).json({ message: "vendedor_id no valido." });
+    }
+    const userId = jwtDecode(req.headers["access-token"])?._id;
+    res.json(await service.asignarVendedor(req.params.id, vendedorId, req.empresaId, userId));
+  } catch (error) {
+    res.status(error.status || 500).json({ message: error.message });
   }
 };
 

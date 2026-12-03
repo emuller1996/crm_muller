@@ -35,7 +35,79 @@ const styles = `
     border: 1px solid var(--cui-border-color, #dbdfe6);
     border-radius: .75rem;
   }
+  .cobro-resumen {
+    border: 1px solid var(--cui-border-color, #dbdfe6);
+    border-radius: .75rem;
+    background: var(--cui-tertiary-bg, #f8f9fb);
+  }
+  .cobro-resumen .resumen-item {
+    display: flex; align-items: flex-start; gap: .6rem; min-width: 0;
+  }
+  .cobro-resumen .resumen-icon {
+    width: 32px; height: 32px; min-width: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--cui-body-bg, #fff); color: var(--cui-primary, #5856d6);
+    font-size: .85rem;
+  }
+  .cobro-resumen .resumen-label {
+    font-size: .72rem; text-transform: uppercase; letter-spacing: .03em;
+    color: var(--cui-secondary-color, #6b7785);
+  }
+  .cobro-resumen .resumen-valor {
+    font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cobro-vence {
+    border-radius: .6rem;
+    background: rgba(249, 177, 21, .12);
+    border: 1px solid rgba(249, 177, 21, .45);
+  }
 `
+
+const METODO_LABEL = {
+  efectivo: { label: 'Efectivo', icon: 'fa-money-bill-wave' },
+  tarjeta: { label: 'Tarjeta', icon: 'fa-credit-card' },
+  transferencia: { label: 'Transferencia', icon: 'fa-money-bill-transfer' },
+  mixto: { label: 'Mixto', icon: 'fa-layer-group' },
+}
+
+/** "YYYY-MM-DD" → "03 dic 2026" (sin desfase de zona horaria). */
+const formatearFecha = (fecha) => {
+  if (!fecha) return '—'
+  const [y, m, d] = String(fecha).split('-').map(Number)
+  if (!y || !m || !d) return fecha
+  return new Date(y, m - 1, d).toLocaleDateString('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+/** Dias entre dos fechas "YYYY-MM-DD" (b - a). */
+const diasEntre = (a, b) => {
+  if (!a || !b) return null
+  const ms = Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)
+  return Number.isNaN(ms) ? null : Math.round(ms / 86400000)
+}
+
+const textoVence = (dias) => {
+  if (dias === null) return ''
+  if (dias < 0) return `ya vencida (hace ${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'dia' : 'dias'})`
+  if (dias === 0) return 'vence hoy'
+  return `en ${dias} ${dias === 1 ? 'dia' : 'dias'}`
+}
+
+// eslint-disable-next-line react/prop-types
+const ResumenItem = ({ icon, label, children, className = '' }) => (
+  <div className={`resumen-item ${className}`}>
+    <div className="resumen-icon">
+      <i className={`fa-solid ${icon}`}></i>
+    </div>
+    <div className="overflow-hidden">
+      <div className="resumen-label">{label}</div>
+      <div className="resumen-valor">{children}</div>
+    </div>
+  </div>
+)
 
 const METODOS = [
   { value: 'efectivo', label: 'Efectivo', icon: 'fa-money-bill-wave text-success' },
@@ -52,11 +124,29 @@ const nuevaLinea = (metodo_pago) => ({ id: nextId++, metodo_pago, valor: '' })
  * Con metodo "mixto" permite repartir el total entre varios metodos de pago.
  * onConfirm(imprimir: boolean, detallePago: [{ metodo_pago, valor }] | null)
  */
-export default function ModalCobroFactura({ show, total, metodoPago, saving, onHide, onConfirm }) {
+export default function ModalCobroFactura({
+  show,
+  total,
+  metodoPago,
+  resumen,
+  saving,
+  onHide,
+  onConfirm,
+}) {
   ModalCobroFactura.propTypes = {
     show: PropTypes.bool,
     total: PropTypes.number,
     metodoPago: PropTypes.string,
+    resumen: PropTypes.shape({
+      cliente: PropTypes.string,
+      estado: PropTypes.string,
+      vendedor: PropTypes.string,
+      caja: PropTypes.string,
+      fechaVenta: PropTypes.string,
+      fechaVencimiento: PropTypes.string,
+      productos: PropTypes.number,
+      unidades: PropTypes.number,
+    }),
     saving: PropTypes.bool,
     onHide: PropTypes.func,
     onConfirm: PropTypes.func,
@@ -127,13 +217,87 @@ export default function ModalCobroFactura({ show, total, metodoPago, saving, onH
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
+        {/* Resumen de la factura */}
+        {resumen && (
+          <div className="cobro-resumen p-3 mb-3">
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <span className="fw-semibold">
+                <i className="fa-solid fa-file-invoice me-1 text-primary"></i>
+                Resumen de la factura
+              </span>
+              <span className="small text-body-secondary">
+                {resumen.productos} {resumen.productos === 1 ? 'producto' : 'productos'} ·{' '}
+                {resumen.unidades} {resumen.unidades === 1 ? 'unidad' : 'unidades'}
+              </span>
+            </div>
+            <div className="row g-3">
+              <div className="col-12">
+                <ResumenItem icon="fa-user" label="Cliente">
+                  <span title={resumen.cliente}>{resumen.cliente}</span>
+                </ResumenItem>
+              </div>
+              <div className="col-6">
+                <ResumenItem icon="fa-flag" label="Estado">
+                  <span
+                    className={`badge ${
+                      resumen.estado === 'Pendiente' ? 'text-bg-warning' : 'text-bg-success'
+                    }`}
+                  >
+                    {resumen.estado ?? '—'}
+                  </span>
+                </ResumenItem>
+              </div>
+              <div className="col-6">
+                <ResumenItem
+                  icon={METODO_LABEL[metodoPago]?.icon ?? 'fa-wallet'}
+                  label="Metodo de pago"
+                >
+                  {METODO_LABEL[metodoPago]?.label ?? metodoPago ?? '—'}
+                </ResumenItem>
+              </div>
+              <div className="col-6">
+                <ResumenItem icon="fa-user-tie" label="Vendedor">
+                  {resumen.vendedor ?? (
+                    <span className="text-body-secondary fw-normal fst-italic">Sin vendedor</span>
+                  )}
+                </ResumenItem>
+              </div>
+              <div className="col-6">
+                <ResumenItem icon="fa-cash-register" label="Caja">
+                  {resumen.caja ?? '—'}
+                </ResumenItem>
+              </div>
+              <div className="col-6">
+                <ResumenItem icon="fa-calendar-day" label="Fecha de venta">
+                  {formatearFecha(resumen.fechaVenta)}
+                </ResumenItem>
+              </div>
+            </div>
+
+            {resumen.estado === 'Pendiente' && (
+              <div className="cobro-vence d-flex align-items-center gap-2 p-2 mt-3 small">
+                <i className="fa-solid fa-hourglass-half text-warning"></i>
+                <span>
+                  Fecha de vencimiento: <strong>{formatearFecha(resumen.fechaVencimiento)}</strong>
+                  {resumen.fechaVencimiento && (
+                    <span className="text-body-secondary">
+                      {' '}
+                      ({textoVence(diasEntre(resumen.fechaVenta, resumen.fechaVencimiento))})
+                    </span>
+                  )}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Total */}
         <div className="cobro-total text-center p-3 mb-3">
           <div className="small text-body-secondary text-uppercase fw-semibold">Total a cobrar</div>
           <div className="fw-bold text-success" style={{ fontSize: '2.2rem', lineHeight: 1.2 }}>
             {ViewDollar(total || 0)}
           </div>
-          {metodoPago && (
+          {metodoPago && !resumen && (
             <div className="small text-body-secondary text-capitalize">
               Metodo de pago: <strong>{metodoPago}</strong>
             </div>

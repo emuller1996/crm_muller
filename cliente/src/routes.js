@@ -23,6 +23,7 @@ const InventarioPage = React.lazy(() => import('./views/inventario/InventarioPag
 const LogsPage = React.lazy(() => import('./views/logs/LogsPage'))
 const MetricasPage = React.lazy(() => import('./views/metricas/MetricasPage'))
 const CajasPage = React.lazy(() => import('./views/cajas/CajasPage'))
+const VendedoresPage = React.lazy(() => import('./views/vendedores/VendedoresPage'))
 
 const routes = [
   { path: '/', exact: true, name: 'Home' },
@@ -39,6 +40,7 @@ const routes = [
   { path: '/cotizaciones/:id/editar', name: 'Editar Cotización', element: CotizacionFormPage },
   { path: '/empresa', name: 'Empresa Config', element: EmpresaPage },
   { path: '/cajas', name: 'Cajas', element: CajasPage },
+  { path: '/vendedores', name: 'Vendedores', element: VendedoresPage },
   { path: '/pedidos', name: 'Entregas - Pedidos', element: EntregasPages },
   { path: '/actividades', name: 'Actividades', element: ActividadesPage },
   { path: '/proveedores', name: 'Proveedores', element: ProveedoresPage },

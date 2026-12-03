@@ -11,6 +11,7 @@ import Chip from '@mui/material/Chip'
 import PropTypes from 'prop-types'
 import { Modal } from 'react-bootstrap'
 import toast from 'react-hot-toast'
+import ModalVendedorFactura from '../facturas/components/ModalVendedorFactura'
 
 FacturasHoyPage.propTypes = {
   draw: PropTypes.number,
@@ -31,6 +32,7 @@ export default function FacturasHoyPage({ onViewFactura, onPayment, draw }) {
   const [loading, setLoading] = useState(false)
   const [facturaToAnular, setFacturaToAnular] = useState(null)
   const [loadingAnular, setLoadingAnular] = useState(false)
+  const [facturaVendedor, setFacturaVendedor] = useState(null)
 
   const handleAnular = async () => {
     if (!facturaToAnular) return
@@ -85,7 +87,7 @@ export default function FacturasHoyPage({ onViewFactura, onPayment, draw }) {
             columns={[
               {
                 name: 'Acciones',
-                width: '190px',
+                width: '230px',
                 cell: (row) => {
                   return (
                     <div className="btn-group" role="group">
@@ -123,6 +125,15 @@ export default function FacturasHoyPage({ onViewFactura, onPayment, draw }) {
                       )}
                       {row.status !== 'Anulada' && (
                         <button
+                          onClick={() => setFacturaVendedor(row)}
+                          title={row.vendedor_id ? 'Cambiar vendedor' : 'Establecer vendedor'}
+                          className="btn btn-outline-info btn-sm"
+                        >
+                          <i className="fa-solid fa-user-tie"></i>
+                        </button>
+                      )}
+                      {row.status !== 'Anulada' && (
+                        <button
                           onClick={() => setFacturaToAnular(row)}
                           title="Anular Factura"
                           className="btn btn-outline-danger btn-sm"
@@ -146,6 +157,20 @@ export default function FacturasHoyPage({ onViewFactura, onPayment, draw }) {
                 return <span className="fw-semibold text-secondary">{row?.client?.name ?? ''}</span>
               },
             },
+              {
+                name: 'Vendedor',
+                selector: (row) => row?.vendedor?.nombre ?? '',
+                minWidth: '170px',
+                cell: (row) =>
+                  row?.vendedor_id ? (
+                    <span className="fw-semibold">
+                      <i className="fa-solid fa-user-tie me-1 text-primary"></i>
+                      {row?.vendedor?.nombre ?? 'No disponible'}
+                    </span>
+                  ) : (
+                    <span className="text-body-secondary fst-italic">Sin vendedor</span>
+                  ),
+              },
               {
                 name: 'Total',
                 selector: (row) => row?.price ?? '',
@@ -174,8 +199,28 @@ export default function FacturasHoyPage({ onViewFactura, onPayment, draw }) {
                 },
               },
               {
+              name: 'Metodo Pago',
+              selector: (row) => row?.metodo_pago ?? '',
+              width:"150px",
+              cell: (row) => (
+                <span className="text-capitalize">
+                  {row?.metodo_pago === 'efectivo' && (
+                    <i className="fa-solid fa-money-bill me-1 text-success"></i>
+                  )}
+                  {row?.metodo_pago === 'tarjeta' && (
+                    <i className="fa-solid fa-credit-card me-1 text-primary"></i>
+                  )}
+                  {row?.metodo_pago === 'transferencia' && (
+                    <i className="fa-solid fa-money-bill-transfer me-1 text-warning"></i>
+                  )}
+                  {row?.metodo_pago ?? '-'}
+                </span>
+              ),
+            },
+              {
                 name: 'Creado por',
                 selector: (row) => row?.user_create ?? '',
+                width:"150px",
                 format: (row) => (
                   <>
                     <div>
@@ -236,6 +281,12 @@ export default function FacturasHoyPage({ onViewFactura, onPayment, draw }) {
           />
         </div>
       </div>
+
+      <ModalVendedorFactura
+        factura={facturaVendedor}
+        onHide={() => setFacturaVendedor(null)}
+        onSaved={() => getFacturasPerDay(date)}
+      />
 
       <Modal show={!!facturaToAnular} onHide={() => setFacturaToAnular(null)} centered>
         <Modal.Header closeButton>

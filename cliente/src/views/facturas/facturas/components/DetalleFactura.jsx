@@ -179,7 +179,7 @@ export default function DetalleFactura({ Factura }) {
                               {row.metodo_pago === 'tarjeta' && (
                                 <i className="fa-solid fa-credit-card me-1 text-primary"></i>
                               )}
-                              {row.metodo_pago === 'Transferencia' && (
+                              {row.metodo_pago === 'transferencia' && (
                                 <i className="fa-solid fa-money-bill-transfer me-1 text-warning"></i>
                               )}
                               {row?.metodo_pago ?? '-'}

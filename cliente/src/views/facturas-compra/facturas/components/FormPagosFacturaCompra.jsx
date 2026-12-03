@@ -183,8 +183,8 @@ export default function FormPagosFacturaCompra({ Factura }) {
                     border: '1px solid',
                     borderRadius: '0.4em',
                     cursor: 'pointer',
-                    borderColor: watch().metodo_pago === 'Transferencia' ? '#436efd' : '#acacac',
-                    color: watch().metodo_pago === 'Transferencia' ? '#436efd' : '#303030',
+                    borderColor: watch().metodo_pago === 'transferencia' ? '#436efd' : '#acacac',
+                    color: watch().metodo_pago === 'transferencia' ? '#436efd' : '#303030',
                   }}
                   htmlFor="Transferencia_compra"
                 >

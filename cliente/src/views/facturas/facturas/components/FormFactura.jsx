@@ -14,6 +14,7 @@ import { useFacturas } from '../../../../hooks/useFacturas'
 import FormProductoCotizacion from '../../../cotizaciones/components/FormProductoCotizacion'
 import moment from 'moment-timezone'
 import SelectMiCaja from '../../../cajas/components/SelectMiCaja'
+import SelectVendedor from '../../../vendedores/components/molecules/SelectVendedor'
 import { useProductos } from '../../../../hooks/useProductos'
 import FormClientes from '../../../clientes/components/FormClientes'
 import ModalCobroFactura from './ModalCobroFactura'
@@ -49,13 +50,18 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
   } = useForm()
 
   const [isPending, setPending] = useState(false)
+  // Nombres para el resumen del modal de cobro
+  const [vendedorNombre, setVendedorNombre] = useState(null)
+  const [cajaNombre, setCajaNombre] = useState(null)
 
   // Cliente seleccionado (controlado para poder seleccionar uno recien creado)
   const [clienteOption, setClienteOption] = useState(
-    FacturaSelect ? { value: FacturaSelect?.client?.id, label: FacturaSelect?.client?.name } : {
-        label: 'CLIENTE DE MOSTRADORA',
-        value: 'cliente_mostrador',
-      },
+    FacturaSelect
+      ? { value: FacturaSelect?.client?.id, label: FacturaSelect?.client?.name }
+      : {
+          label: 'CLIENTE DE MOSTRADORA',
+          value: 'cliente_mostrador',
+        },
   )
   const [showClienteModal, setShowClienteModal] = useState(false)
 
@@ -123,6 +129,8 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
       toast.error(`Selecione al menos un producto a la Factura`)
       return
     }
+    // Vendedor opcional: si no se eligio, no se envia
+    if (!data.vendedor_id) delete data.vendedor_id
     data.productos = ProductoCotizacion
     data.dia_venta = localDate.format().split('T')[0]
     data.total_monto = ProductoCotizacion?.reduce((preVal, currentVal) => {
@@ -248,7 +256,7 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
               name="client_id"
               rules={{ required: true }}
               control={control}
-              defaultValue={FacturaSelect ? FacturaSelect.client_id : "cliente_mostrador"}
+              defaultValue={FacturaSelect ? FacturaSelect.client_id : 'cliente_mostrador'}
               render={({ field: { name, onChange, ref } }) => (
                 <div className="d-flex gap-2">
                   <div className="flex-grow-1">
@@ -311,6 +319,26 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
                   ref={ref}
                   styles={stylesSelect}
                   theme={themeSelect}
+                />
+              )}
+            />
+          </div>
+
+          <div className="col-md-6">
+            <Form.Label htmlFor="vendedor_id">
+              Vendedor 
+            </Form.Label>
+            <Controller
+              name="vendedor_id"
+              control={control}
+              defaultValue={FacturaSelect?.vendedor_id ?? null}
+              render={({ field: { value, onChange } }) => (
+                <SelectVendedor
+                  value={value}
+                  onChange={(id, vendedor) => {
+                    onChange(id)
+                    setVendedorNombre(vendedor?.nombre ?? null)
+                  }}
                 />
               )}
             />
@@ -433,7 +461,13 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
               control={control}
               rules={{ required: true }}
               render={({ field: { onChange } }) => (
-                <SelectMiCaja onChange={(id) => onChange(id)} error={!!errors?.caja_id} />
+                <SelectMiCaja
+                  onChange={(id, caja) => {
+                    onChange(id)
+                    setCajaNombre(caja?.nombre ?? null)
+                  }}
+                  error={!!errors?.caja_id}
+                />
               )}
             />
           </div>
@@ -605,6 +639,25 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
         show={!!facturaPendiente}
         total={facturaPendiente?.total_monto ?? 0}
         metodoPago={facturaPendiente?.metodo_pago}
+        resumen={
+          facturaPendiente && {
+            cliente:
+              facturaPendiente.client_id === 'cliente_mostrador'
+                ? 'CLIENTE DE MOSTRADOR'
+                : (clienteOption?.label ?? '').split(' - ')[0] || 'Sin nombre',
+            estado: facturaPendiente.status,
+            vendedor: facturaPendiente.vendedor_id ? (vendedorNombre ?? 'Asignado') : null,
+            caja: cajaNombre,
+            fechaVenta: facturaPendiente.dia_venta,
+            fechaVencimiento:
+              facturaPendiente.status === 'Pendiente' ? facturaPendiente.fecha_vencimiento : null,
+            productos: facturaPendiente.productos?.length ?? 0,
+            unidades: (facturaPendiente.productos ?? []).reduce(
+              (acc, p) => acc + (Number(p.cantidad) || 0),
+              0,
+            ),
+          }
+        }
         saving={cobrando}
         onHide={() => setFacturaPendiente(null)}
         onConfirm={confirmarCobro}

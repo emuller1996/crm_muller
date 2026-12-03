@@ -224,6 +224,53 @@ export const createPago = async (facturaId, data, token) => {
   return { message: "Pago creado correctamente" };
 };
 
+/**
+ * Asigna, cambia o quita (vendedorId = null) el vendedor de una factura.
+ * Solo modifica vendedor_id; valida factura, vendedor activo y empresa.
+ */
+export const asignarVendedor = async (id, vendedorId, empresaId, userId) => {
+  const error = (message, status) => Object.assign(new Error(message), { status });
+
+  let factura;
+  try {
+    factura = await getDocumentById(id);
+  } catch {
+    throw error("Factura no encontrada.", 404);
+  }
+  if (factura?.type !== "factura" || factura.empresa_id !== empresaId) {
+    throw error("Factura no encontrada.", 404);
+  }
+  if (factura.status === "Anulada") {
+    throw error("No se puede cambiar el vendedor de una factura anulada.", 400);
+  }
+
+  let vendedor = null;
+  if (vendedorId) {
+    try {
+      vendedor = await getDocumentById(vendedorId);
+    } catch {
+      vendedor = null;
+    }
+    if (vendedor?.type !== "vendedor" || vendedor.empresa_id !== empresaId) {
+      throw error("Vendedor no encontrado.", 404);
+    }
+    if (vendedor.estado !== "activo") {
+      throw error("El vendedor esta inhabilitado.", 400);
+    }
+  }
+
+  await updateElasticByType(id, {
+    vendedor_id: vendedorId || null,
+    vendedor_update_id: userId ?? null,
+    vendedor_updatedTime: Date.now(),
+  });
+
+  return {
+    message: vendedorId ? "Vendedor asignado a la factura." : "Vendedor quitado de la factura.",
+    vendedor: vendedor ? { _id: vendedorId, nombre: vendedor.nombre } : null,
+  };
+};
+
 export const anularFactura = async (id, token) => {
   const r = await updateElasticByType(id, { status: "Anulada" });
   if (r.body.result === "updated") {

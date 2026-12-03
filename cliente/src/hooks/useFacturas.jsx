@@ -7,6 +7,7 @@ import {
   getAllFacturaService,
   getAllPagosByFacturaService,
   patchAnularFacturaService,
+  patchVendedorFacturaService,
   postCreateFacturaService,
   postCreatePagoFacturaService,
   putUpdateFacturaService,
@@ -108,6 +109,10 @@ export const useFacturas = () => {
     return patchAnularFacturaService(Token, id)
   }
 
+  const asignarVendedorFactura = async (id, vendedorId) => {
+    return patchVendedorFacturaService(Token, id, vendedorId)
+  }
+
   return {
     data,
     dataP,
@@ -119,6 +124,7 @@ export const useFacturas = () => {
     crearFactura,
     actualizarFactura,
     anularFactura,
+    asignarVendedorFactura,
     crearPagoByFactura,
     getPagosByFactura,
     getAllFacturaPerDay,

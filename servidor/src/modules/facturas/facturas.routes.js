@@ -14,6 +14,7 @@ router.post("/", checkPermission("facturas.create"), controller.create);
 router.put("/:id", checkPermission("facturas.update"), controller.update);
 
 router.patch("/:id/anular", checkPermission("facturas.update"), controller.anularFactura);
+router.patch("/:id/vendedor", checkPermission("facturas.update"), controller.asignarVendedor);
 
 router.post("/:id/pagos",checkPermission("facturas.create"), controller.createPago);
 router.get("/:id/pagos",checkPermission("facturas.read"), controller.getPagos);

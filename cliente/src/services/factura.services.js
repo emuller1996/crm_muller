@@ -40,3 +40,12 @@ export const getFacturasPaginationService = async (token, params) => {
     headers: { 'access-token': token },
   })
 }
+
+// Asigna / cambia / quita (vendedorId = null) el vendedor de una factura
+export const patchVendedorFacturaService = (token, id, vendedorId) => {
+  return axios.patch(
+    `/factura/${id}/vendedor`,
+    { vendedor_id: vendedorId ?? null },
+    { headers: { 'access-token': token } },
+  )
+}
