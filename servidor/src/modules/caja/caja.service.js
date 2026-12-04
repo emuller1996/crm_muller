@@ -165,6 +165,7 @@ export const getResumenDia = async (fecha, empresaId, cajaId) => {
         bool: {
           must: [
             { term: { "type": "movimiento_caja" } },
+            { term: { "estado": "activo" } },
             { term: { fecha } },
             ...(empresaId ? [{ term: { "empresa_id.keyword": empresaId } }] : []),
             ...(cajaId ? [{ term: { "caja_id.keyword": cajaId } }] : []),
