@@ -59,9 +59,11 @@ export const useFacturaTicket = () => {
 
   // targetWindow (opcional): ventana abierta de antemano en el click del usuario,
   // para que el navegador no bloquee el popup cuando hay esperas (await) antes de imprimir
-  const imprimirTicket = async (factura, ancho = 80, targetWindow = null) => {
+  // opciones.copia: true (por defecto) imprime "*** COPIA ***". Solo la impresion
+  // original, al crear la factura, debe pasar { copia: false }.
+  const imprimirTicket = async (factura, ancho = 80, targetWindow = null, { copia = true } = {}) => {
     try {
-      
+
       const empresa = await fetchEmpresa()
       const logo = empresa?.logo ? await logoToPng(empresa.logo) : null
 
@@ -103,7 +105,8 @@ export const useFacturaTicket = () => {
       h += lh * 3 // documento + direccion + contacto (aprox)
       h += 2 // separador
       h += lh * 2 // titulo FACTURA + numero
-      h += lh * 5 // fecha, cliente, estado, metodo, atendio
+      if (copia) h += lh // *** COPIA ***
+      h += lh * 6 // fecha, cliente, estado, metodo, atendio, vendedor
       // Desglose del pago mixto: una linea por metodo
       const detallePago =
         factura?.metodo_pago === 'mixto' && Array.isArray(factura?.detalle_pago)
@@ -173,6 +176,7 @@ export const useFacturaTicket = () => {
       // Titulo + datos factura
       center('FACTURA DE VENTA', fs.normal, 'bold')
       center(`N° FV-${factura?.numero_factura ?? ''}`, fs.small)
+      if (copia) center('*** COPIA ***', fs.normal, 'bold')
 
       doc.setFontSize(fs.small)
       doc.setFont('helvetica', 'normal')
@@ -195,6 +199,10 @@ export const useFacturaTicket = () => {
         y += lh
       })
       if (factura?.user_create?.name) left('Atendio', factura.user_create.name)
+      left(
+        'Vendedor',
+        factura?.vendedor?.nombre ?? (factura?.vendedor_id ? 'Asignado' : 'Sin vendedor'),
+      )
 
       sep()
 

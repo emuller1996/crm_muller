@@ -26,7 +26,7 @@ export default function ResumenCaja({ resumen }) {
 
   return (
     <div className="row mb-3 g-3">
-      <div className="col-md-4">
+      <div className="col-md-3">
         <div className="card border-success">
           <div className="card-body text-center">
             <h6 className="text-muted mb-1">
@@ -37,7 +37,7 @@ export default function ResumenCaja({ resumen }) {
           </div>
         </div>
       </div>
-      <div className="col-md-4">
+      <div className="col-md-3">
         <div className="card border-danger">
           <div className="card-body text-center">
             <h6 className="text-muted mb-1">
@@ -48,7 +48,7 @@ export default function ResumenCaja({ resumen }) {
           </div>
         </div>
       </div>
-      <div className="col-md-4">
+      <div className="col-md-3">
         <div className="card border-primary">
           <div className="card-body text-center">
             <h6 className="text-muted mb-1">
@@ -63,6 +63,25 @@ export default function ResumenCaja({ resumen }) {
               }`}
             >
               {formatMoney((resumen.total_ingresos || 0) - (resumen.total_egresos || 0))}
+            </h4>
+          </div>
+        </div>
+      </div>
+      <div className="col-md-3">
+        <div className="card border-success">
+          <div className="card-body text-center">
+            <h6 className="text-success mb-1">
+              <i className="me-2 fa-solid fa-dollar-sign"></i>
+              Efectivo en Caja
+            </h6>
+            <h4
+              className={`fw-bold ${
+                (resumen.por_metodo.efectivo.ingresos || 0) - (resumen.por_metodo.efectivo.egresos || 0) >= 0
+                  ? 'text-success'
+                  : 'text-danger'
+              }`}
+            >
+              {formatMoney((resumen.por_metodo.efectivo.ingresos || 0) - (resumen.por_metodo.efectivo.egresos || 0))}
             </h4>
           </div>
         </div>
