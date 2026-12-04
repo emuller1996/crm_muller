@@ -167,9 +167,11 @@ export default function FormFactura({ getAllFactura, onCancel, FacturaSelect }) 
             numero_factura: res?.data?.numero_factura,
             createdTime: Date.now(),
             client: { name: clienteNombre },
+            vendedor: factura.vendedor_id ? { nombre: vendedorNombre } : null,
           },
           Number(localStorage.getItem('ticket_ancho_mm')) || 80,
           ventana,
+          { copia: false }, // impresion original
         )
       }
 
