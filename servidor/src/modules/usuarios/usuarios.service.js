@@ -23,7 +23,13 @@ export const getAll = async (empresaId) => {
       sort: [{ createdTime: { order: "desc" } }],
     },
   });
-  return result.body.hits.hits.map((c) => ({ ...c._source, _id: c._id }));
+  const usersPromises = await result.body.hits.hits.map(async (c) => (
+    { ...c._source, 
+    _id: c._id,
+    role: c._source?.role_id==='super_user' ? {name : "Super Usuario"} :  await getDocumentById(c._source?.role_id) 
+  }))
+  const users = Promise.all(usersPromises)
+  return users;
 };
 
 export const getById = async (id) => {

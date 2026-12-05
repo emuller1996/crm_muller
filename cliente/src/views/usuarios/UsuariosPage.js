@@ -27,10 +27,13 @@ const UsuariosPage = () => {
   return (
     <div>
       <div style={{ display: 'flex', gap: '0.5em', justifyContent: 'space-between' }}>
-        <Button variant="primary" onClick={()=>{
-          handleShow()
-          setUserSelect(null)
-        } }>
+        <Button
+          variant="primary"
+          onClick={() => {
+            handleShow()
+            setUserSelect(null)
+          }}
+        >
           Crear Usuarios
         </Button>
 
@@ -75,7 +78,41 @@ const UsuariosPage = () => {
             { name: 'Id', selector: (row) => row._id, width: '100px' },
             { name: 'Nombre', selector: (row) => row?.name ?? '', width: '200px' },
             { name: 'Correo', selector: (row) => row?.email ?? '', width: '200px' },
-            { name: 'Rol', selector: (row) => row?.role ?? '', width: '150px' },
+            {
+              name: 'Rol',
+              selector: (row) => row?.role?.name ?? '',
+              width: '150px',
+              cell: (row) => {
+                return (
+                  <div style={{ display: 'inline-block' }}>
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: 'linear-gradient(135deg, #e8f0fe 0%, #d2e3fc 100%)',
+                        color: '#1a3a6b',
+                        fontFamily:
+                          "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        letterSpacing: '0.02em',
+                        padding: '0.5em 1.1em',
+                        borderRadius: '999px',
+                        border: '1px solid #b6cff5',
+                        boxShadow:
+                          '0 2px 6px rgba(26, 58, 107, 0.12), 0 1px 2px rgba(26, 58, 107, 0.08)',
+                        textShadow: '0 1px 0 rgba(255, 255, 255, 0.6)',
+                        whiteSpace: 'nowrap',
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      {row?.role?.name ?? ''}
+                    </div>
+                  </div>
+                )
+              },
+            },
             { name: '', selector: (row) => row?.city ?? '' },
           ]}
           data={ListUsuaios ?? []}
